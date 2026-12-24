@@ -1,0 +1,145 @@
+﻿<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8" />
+<title>GammaChart · Enterprise panels</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; background: #0b0e11; color: #d1d4dc; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; padding: 12px 18px; border-bottom: 1px solid #1f2630; }
+  h1 { font-size: 15px; font-weight: 600; margin: 0; }
+  #lic { font-size: 12px; color: #7dd3a0; font-family: ui-monospace, Consolas, monospace; }
+  main { display: grid; grid-template-columns: 1.45fr 1fr; gap: 14px; padding: 14px; }
+  section { background: #0f1318; border: 1px solid #1f2630; border-radius: 8px; padding: 10px; }
+  section h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: #8b98a8; margin: 0 0 8px; font-weight: 600; }
+  .stage { position: relative; width: 100%; height: 380px; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<header><h1>GammaChart panels</h1><span id="lic">loading…</span></header>
+<main>
+  <section><h2>Orderbook · Depth Profile heatmap</h2><div class="stage"><canvas id="ob"></canvas></div></section>
+  <section><h2>DOM Ladder</h2><div class="stage"><canvas id="dom"></canvas></div></section>
+  <section><h2>Tick Heatmap / Tick Stream</h2><div class="stage"><canvas id="tick"></canvas></div></section>
+  <section><h2>Time &amp; Sales</h2><div class="stage"><canvas id="tape"></canvas></div></section>
+</main>
+<script type="module">
+import { createChartBridge, createOrderbookBridge, createDomLadderBridge, createTickBridge, createTapeBridge } from '/gamma/chart-engine.mjs'
+
+const KEY = 'eyJhbGciOiJFZERTQSIsInR5cCI6Ik1SRC1MSUMifQ.eyJwIjoiZW50ZXJwcmlzZSIsInBsIjoid2ViIiwiaWF0IjoxNzk2MDAwMDAwLCJleHAiOjAsInN1YiI6ImZsaWFuZzAwOTkiLCJsb2NhbCI6dHJ1ZX0.RTRPf_53lRIDgwv4bL_zr8WcOVZeUiV1EJhzEPAFtOlxmx8Vqe2CKSzSynZ11V-eQuxK7wzOyzIggJmOkfHFDA'
+const SYMBOL = 'BTCUSDT'
+const TICK = 1
+const PREC = 1
+const rnd = () => Math.random() * 2 - 1
+
+let mid = 70000, trend = 0, seq = 0
+function stepMid() {
+  trend = trend * 0.9 + rnd() * 0.55
+  mid = Math.min(70400, Math.max(69600, mid + trend + rnd() * 0.6))
+  return Math.round(mid / TICK) * TICK
+}
+function makeBook(m) {
+  const bids = [], asks = []
+  for (let i = 0; i < 32; i++) {
+    const wallB = i % 7 === 3 ? 3.2 : 1
+    const wallA = i % 7 === 5 ? 2.9 : 1
+    bids.push([m - TICK - i * TICK, Math.round((1.2 + Math.random() * 7) * wallB * 10) / 10])
+    asks.push([m + TICK + i * TICK, Math.round((1.2 + Math.random() * 7) * wallA * 10) / 10])
+  }
+  return { bids, asks }
+}
+const flat = pairs => {
+  const f = new Float64Array(pairs.length * 2)
+  pairs.forEach(([p, q], i) => { f[i * 2] = p; f[i * 2 + 1] = q })
+  return f
+}
+
+const $ = id => document.getElementById(id)
+try {
+  // 0) license readout through a real ChartBridge
+  const probeCanvas = document.createElement('canvas')
+  probeCanvas.width = 320; probeCanvas.height = 180
+  probeCanvas.style.cssText = 'position:fixed;left:-10000px;top:0'
+  document.body.append(probeCanvas)
+  const probe = await createChartBridge(probeCanvas, { licenseKey: KEY })
+  const l = probe.license
+  const trueCount = Object.values(l.features || {}).filter(Boolean).length
+  const totalCount = Object.keys(l.features || {}).length
+  $('lic').textContent = 'plan=' + l.plan + ' valid=' + l.valid + ' watermark=' + l.watermark + ' daysLeft=' + l.daysLeft + ' features=' + trueCount + '/' + totalCount
+  probe.destroy?.()
+
+  // 1) Orderbook · Depth Profile heatmap (worker)
+  const ob = await createOrderbookBridge($('ob'), {
+    licenseKey: KEY, symbol: SYMBOL, tickSize: TICK, pricePrecision: PREC,
+    visibleTicks: 22, heatmapCols: 96, theme: 'dark',
+  })
+  ob.start?.()
+
+  // 2) DOM Ladder (worker)
+  const dom = await createDomLadderBridge($('dom'), {
+    licenseKey: KEY, tickSize: TICK, pricePrecision: PREC, visibleRows: 26, theme: 'dark',
+  })
+  dom.start?.()
+
+  // 3) Tick Heatmap (main thread)
+  const tick = await createTickBridge($('tick'), {
+    licenseKey: KEY, tickSize: TICK, pricePrecision: PREC, lookbackMs: 90000, cellMs: 500, theme: 'dark',
+  })
+  tick.start?.()
+
+  // 4) Time & Sales tape
+  const tape = await createTapeBridge($('tape'), {
+    licenseKey: KEY, capacity: 4000, theme: 'dark', highlightBig: true,
+  })
+  tape.setColumns?.([
+    { field: 'time', kind: 'clock', label: 'Time', minWidth: 72 },
+    { field: 'price', kind: 'number', label: 'Price', align: 'right', minWidth: 70 },
+    { field: 'size', kind: 'number', label: 'Size', align: 'right', minWidth: 58 },
+    { field: 'side', kind: 'sideChip', label: 'Side', minWidth: 52 },
+  ])
+  tape.start?.()
+
+  // seed 90 s of tick history so the heatmap is not empty
+  const now0 = Date.now()
+  for (let t = now0 - 90000; t < now0; t += 500) {
+    const m = stepMid()
+    const b = makeBook(m)
+    tick.pushBook(t, flat(b.bids), flat(b.asks), m)
+    for (let k = 0; k < 2; k++) {
+      const buy = Math.random() < 0.5 + trend * 0.25
+      tick.pushTrade(t + k * 200, buy ? m + TICK : m - TICK, Math.round((0.05 + Math.random() ** 3 * 5) * 100) / 100, buy ? 0 : 1)
+    }
+  }
+
+  // live simulation
+  setInterval(() => {
+    const m = stepMid()
+    const b = makeBook(m)
+    const now = Date.now()
+    seq++
+    ob.pushSnapshot(b.bids, b.asks, m)
+    if (seq % 6 === 0) ob.pushHeatmapCol(b.bids, b.asks, m)
+    dom.pushBook(b.bids, b.asks, m)
+    tick.pushBook(now, flat(b.bids), flat(b.asks), m)
+    const n = 1 + Math.floor(Math.random() * 3)
+    for (let k = 0; k < n; k++) {
+      const buy = Math.random() < 0.5 + trend * 0.25
+      const price = buy ? m + TICK : m - TICK
+      const qty = Math.round((0.05 + Math.random() ** 3 * 6) * 100) / 100
+      const ts = now - (n - 1 - k) * 40
+      dom.appendTrade(price, qty, buy)
+      tick.pushTrade(ts, price, qty, buy ? 0 : 1)
+      tape.appendTrades([{ ts, price, size: qty, value: Math.round(price * qty), venue: 0, buy, big: qty > 2.5 }])
+    }
+  }, 140)
+
+  window.__demoReady = true
+} catch (err) {
+  console.error('[panels-demo] failed:', err)
+  $('lic').textContent = 'ERROR: ' + (err && err.message || err)
+  $('lic').style.color = '#f87171'
+}
+</script>
+</body>
+</html>

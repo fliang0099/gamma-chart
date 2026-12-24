@@ -1,0 +1,68 @@
+{
+  "name": "gamma-chart",
+  "version": "2.7.0",
+  "description": "Candlestick chart library for trading products: orderbook depth heatmap, tick heatmap, footprint chart, TPO / market profile, volume profiles, DOM ladder and order-flow indicators. WebGL2, WebAssembly, zero dependencies.",
+  "type": "module",
+  "main": "dist/chart-engine.mjs",
+  "module": "dist/chart-engine.mjs",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/chart-engine.mjs",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": [
+    "dist/",
+    "LICENSE",
+    "README.md"
+  ],
+  "keywords": [
+    "orderbook-heatmap",
+    "kline-heatmap",
+    "candlestick-orderbook",
+    "footprint-chart",
+    "dom-ladder",
+    "time-and-sales",
+    "market-profile",
+    "tpo-chart",
+    "tpo",
+    "liquidity-heatmap",
+    "dom-heatmap",
+    "tick-heatmap",
+    "crypto-chart",
+    "trading-chart",
+    "financial-chart",
+    "liquidation-heatmap",
+    "volume-profile",
+    "market-depth",
+    "depth-of-market",
+    "orderflow",
+    "orderbook-depth-chart",
+    "real-time-chart",
+    "charting-library",
+    "webgl2",
+    "webgl",
+    "gpu-accelerated",
+    "wasm",
+    "webassembly",
+    "canvas",
+    "chart",
+    "heatmap",
+    "gamma-chart",
+    "orderbook",
+    "kline",
+    "trading",
+    "crypto"
+  ],
+  "author": "FENG LIANG <fliang0099@users.noreply.github.com>",
+  "license": "MIT",
+  "homepage": "https://github.com/fliang0099/gamma-chart#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fliang0099/gamma-chart.git"
+  },
+  "bugs": {
+    "url": "https://github.com/fliang0099/gamma-chart/issues"
+  }
+}

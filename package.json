@@ -1,0 +1,32 @@
+{
+  "name": "gamma-chart",
+  "version": "2.7.0",
+  "private": true,
+  "description": "GammaChart — candlestick chart library for trading products with orderbook depth heatmap, footprint chart, TPO / market profile, volume profiles and order-flow indicators.",
+  "homepage": "https://github.com/fliang0099/gamma-chart#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fliang0099/gamma-chart.git"
+  },
+  "author": "FENG LIANG <fliang0099@users.noreply.github.com>",
+  "license": "MIT",
+  "keywords": [
+    "orderbook-heatmap",
+    "kline-heatmap",
+    "candlestick-orderbook",
+    "footprint-chart",
+    "crypto-chart",
+    "trading-chart",
+    "liquidation-heatmap",
+    "volume-profile",
+    "market-depth",
+    "orderbook-depth-chart",
+    "canvas",
+    "chart",
+    "heatmap",
+    "gamma-chart"
+  ],
+  "workspaces": [
+    "packages/gamma-chart"
+  ]
+}
